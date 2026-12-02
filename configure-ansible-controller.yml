@@ -2,7 +2,7 @@
   hosts: localhost
   any_errors_fatal: true 
   vars_files:
-  - ./vars/vars.yml    
+  - ./vars/vars.yml   
   
   tasks:
   - name: Prepare ansible runner host
@@ -10,6 +10,8 @@
     when: not skip_ansible_runner | bool      
     
   - name: Login cluster
+    vars:
+      ocp_user_creds: "{{ ocp_pwd }}"   
     import_tasks: tasks/login-ocp.yml      
     
   - name: Configure Ansible Automation Controller on hub

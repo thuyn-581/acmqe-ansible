@@ -4,7 +4,7 @@
 
 - name: Login openshift via oauth at {{ ocp_api_url }}
   shell: |
-    {{ oc_cmd }} login -u {{ ocp_user }} -p {{ ocp_pwd }} {{ ocp_api_url }}
+    {{ oc_cmd }} login -u {{ ocp_user }} -p {{ ocp_user_creds }} {{ ocp_api_url }}
   register: task_result
   until: task_result.rc == 0
   retries: 5
@@ -13,7 +13,7 @@
 
 - name: Login openshift via token at {{ ocp_api_url }}
   shell: |
-    {{ oc_cmd }} login -s {{ ocp_api_url }} --token {{ sa_token }}
+    {{ oc_cmd }} login -s {{ ocp_api_url }} --token {{ ocp_token }}
   register: task_result
   until: task_result.rc == 0
   retries: 5

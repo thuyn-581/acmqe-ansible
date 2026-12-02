@@ -3,6 +3,7 @@ ocp_api_url: ""
 ocp_user: "kubeadmin"
 ocp_pwd: "" 
 cluster_name: ""
+ocp_user_creds: ""
 
 #service account
 sa: "automation-service-account"
