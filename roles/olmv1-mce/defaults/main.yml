@@ -13,11 +13,16 @@ mce_catalog_namespace: openshift-marketplace
 
 # Package and channel
 mce_package_name: multicluster-engine
-mce_channel: stable-5.0
+# mce_channel: stable-5.0
+mce_release_version: '5.0'
+
+# Update channel (set to trigger upgrade, e.g. 5.1)
+upgraded_to_release_version: ""
 
 # Timeout settings (in seconds)
 mce_install_timeout: 300
 mce_ready_timeout: 600
+mce_update_timeout: 1200
 
 # MultiClusterHub configuration
 mce_name: multiclusterengine

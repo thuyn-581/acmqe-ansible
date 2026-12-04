@@ -13,11 +13,20 @@ acm_catalog_namespace: openshift-marketplace
 
 # Package and channel
 acm_package_name: advanced-cluster-management
-acm_channel: release-5.0
+# acm_channel: stable-5.0
+acm_release_version: '5.0'
+
+# Update channel (set to trigger upgrade, e.g. release-5.1)
+acm_update_channel: ""
+upgraded_to_release_version: ""
+
+# MCE ClusterExtension name
+mce_cluster_extension_name: multicluster-engine
 
 # Timeout settings (in seconds)
 acm_install_timeout: 300
 acm_ready_timeout: 900
+acm_update_timeout: 1200
 
 # MultiClusterHub configuration
 mch_name: multiclusterhub

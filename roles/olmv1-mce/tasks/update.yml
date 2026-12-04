@@ -1,0 +1,98 @@
+---
+- name: Update MCE via OLM v1
+  block:
+    - name: Update MCE ClusterExtension channel to {{ upgraded_to_release_version }}
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: olm.operatorframework.io/v1
+          kind: ClusterExtension
+          metadata:
+            name: "{{ mce_cluster_extension_name }}"
+          spec:
+            source:
+              catalog:
+                channels: ["stable-{{ upgraded_to_release_version }}"]
+                selector:
+                  matchLabels:
+                    olm.operatorframework.io/metadata.name: "{{ 'mce-dev-catalog' if acm_repo == 'konflux' else 'mce-fbc-catalog' if acm_repo == 'art' else 'openshift-redhat-operators' }}"
+        merge_type: merge
+
+    - name: Wait for MCE ClusterExtension to be installed with new channel
+      kubernetes.core.k8s_info:
+        api_version: olm.operatorframework.io/v1
+        kind: ClusterExtension
+        name: "{{ mce_cluster_extension_name }}"
+      register: mce_ce_result
+      until:
+        - mce_ce_result.resources is defined
+        - mce_ce_result.resources | length > 0
+        - mce_ce_result.resources[0].status is defined
+        - mce_ce_result.resources[0].status.install is defined
+        - mce_ce_result.resources[0].status.install.bundle is defined
+        - mce_ce_result.resources[0].status.install.bundle.version is match(upgraded_to_release_version ~ '.*')
+        - mce_ce_result.resources[0].status.conditions | selectattr('type', 'equalto', 'Installed') | selectattr('status', 'equalto', 'True') | list | length > 0
+      retries: "{{ (mce_update_timeout / 15) | int }}"
+      delay: 15
+
+    - name: Display MCE ClusterExtension updated version
+      ansible.builtin.debug:
+        msg: "MCE ClusterExtension updated to {{ mce_ce_result.resources[0].status.install.bundle.version }}"
+
+    - name: Wait for MCE status Progressing
+      kubernetes.core.k8s_info:
+        api_version: multicluster.openshift.io/v1
+        kind: MultiClusterEngine
+        name: "{{ mce_name }}"
+      register: mce_progressing
+      until:
+        - mce_progressing.resources is defined
+        - mce_progressing.resources | length > 0
+        - mce_progressing.resources[0].status is defined
+        - mce_progressing.resources[0].status.phase is defined
+        - mce_progressing.resources[0].status.phase == "Progressing"
+      retries: 20
+      delay: 15
+      failed_when: false
+
+    - name: Wait for MCE status Available
+      kubernetes.core.k8s_info:
+        api_version: multicluster.openshift.io/v1
+        kind: MultiClusterEngine
+        name: "{{ mce_name }}"
+      register: mce_available
+      until:
+        - mce_available.resources is defined
+        - mce_available.resources | length > 0
+        - mce_available.resources[0].status is defined
+        - mce_available.resources[0].status.phase is defined
+        - mce_available.resources[0].status.phase == "Available"
+      retries: "{{ (mce_update_timeout / 15) | int }}"
+      delay: 15
+
+    - name: Display MCE updated status
+      ansible.builtin.debug:
+        msg: "MultiClusterEngine {{ mce_name }} is Available after update to {{ upgraded_to_release_version }}"
+
+  rescue:
+    - name: Display update error
+      ansible.builtin.debug:
+        msg: "MCE update to {{ upgraded_to_release_version }} failed. Check ClusterExtension and MCE resources."
+
+    - name: Get MCE ClusterExtension status
+      kubernetes.core.k8s_info:
+        api_version: olm.operatorframework.io/v1
+        kind: ClusterExtension
+        name: "{{ mce_cluster_extension_name }}"
+      register: failed_mce_ce
+
+    - name: Display MCE ClusterExtension details
+      ansible.builtin.debug:
+        var: failed_mce_ce.resources[0].status
+      when:
+        - failed_mce_ce.resources is defined
+        - failed_mce_ce.resources | length > 0
+
+    - name: Fail the playbook
+      ansible.builtin.fail:
+        msg: "MCE update encountered errors"
